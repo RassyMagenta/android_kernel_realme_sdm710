@@ -41,11 +41,11 @@ static DEFINE_MUTEX(zram_index_mutex);
 
 static int zram_major;
 #ifdef VENDOR_EDIT //YiXue.Ge@PSW.kernel.drv 20170703 modify for enable lz4 default
-#ifdef CONFIG_CRYPTO_LZ4
+#ifdef CONFIG_CRYPTO_LZORLE
+static const char *default_compressor = "lzo-rle";
+#else /*CONFIG_CRYPTO_LZORLE*/
 static const char *default_compressor = "lz4";
-#else /*CONFIG_ZRAM_LZ4_COMPRESS*/
-static const char *default_compressor = "lzo";
-#endif /*CONFIG_ZRAM_LZ4_COMPRESS*/
+#endif /*CONFIG_CRYPTO_LZORLE*/
 #else /*VENDOR_EDIT*/
 static const char *default_compressor = "lzo";
 #endif/*VENDOR_EDIT*/
