@@ -4,3 +4,6 @@
 [submodule "fgetpriority"]
 	path = fgetpriority
 	url = https://github.com/aerath-stuff/fgetpriority.git
+[submodule "nomount"]
+	path = nomount
+	url = https://github.com/RassyMagenta/nomount.git
