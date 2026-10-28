@@ -1,0 +1,3 @@
+[submodule "fgetpriority"]
+	path = fgetpriority
+	url = https://github.com/aerath-stuff/fgetpriority.git
