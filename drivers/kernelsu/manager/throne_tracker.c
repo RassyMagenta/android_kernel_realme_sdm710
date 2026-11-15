@@ -441,6 +441,12 @@ bail:
 
 void track_throne(bool prune_only)
 {
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+	// renew the sus_path_uid_filter bitmap on every packages.list change
+	// (ksu_rename_observer()/ksu_rename_observer_slow() both funnel here),
+	// so a reinstalled allow-listed app's new uid gets picked up.
+	susfs_parse_sus_path_app_strings();
+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
 #ifndef CONFIG_KSU_THRONE_TRACKER_ALWAYS_THREADED
 	static void *label = &&first_run;
 	goto *label;
