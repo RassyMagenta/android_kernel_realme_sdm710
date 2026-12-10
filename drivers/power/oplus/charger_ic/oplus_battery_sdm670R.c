@@ -10544,6 +10544,9 @@ static void smbchg_usbin_collapse_irq_enable(bool enable)
 	static bool collapse_en = true;
 	struct oplus_chg_chip *chip = g_oplus_chip;
 
+	if (chip->pmic_spmi.smb2_chip->chg.irq_info[USBIN_COLLAPSE_IRQ].irq <= 0)
+		return;
+
 	if (enable && !collapse_en){
 		enable_irq(chip->pmic_spmi.smb2_chip->chg.irq_info[USBIN_COLLAPSE_IRQ].irq);
 	}else if (!enable && collapse_en){
