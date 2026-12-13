@@ -4,3 +4,6 @@
 [submodule "nomount"]
 	path = nomount
 	url = https://github.com/RassyMagenta/nomount.git
+[submodule "KernelSU"]
+	path = KernelSU
+	url = https://github.com/Baka-SU/BakaSU.git
