@@ -64,7 +64,7 @@ static void scm_disable_sdi(void);
  * There is no API from TZ to re-enable the registers.
  * So the SDI cannot be re-enabled when it already by-passed.
  */
-static int download_mode = 1;
+static int download_mode = 0;
 #else
 static const int download_mode;
 #endif
@@ -190,6 +190,9 @@ EXPORT_SYMBOL(oppo_switch_fulldump);
 static void set_dload_mode(int on)
 {
 	int ret;
+
+	/* never arm download / dump mode, whoever asks probe, the module parameter, /sys/kernel/dload */
+	on = 0;
 
 	if (dload_mode_addr) {
 		__raw_writel(on ? 0xE47B337D : 0, dload_mode_addr);
@@ -337,6 +340,17 @@ static void msm_restart_prepare(const char *cmd)
 
 	set_dload_mode(download_mode &&
 			(restart_mode == RESTART_DLOAD));
+
+	/* panic: no dump mode, warm reset into recovery (Custom Reco) */
+	if (in_panic) {
+		qpnp_pon_system_pwr_off(PON_POWER_OFF_WARM_RESET);
+		qpnp_pon_set_restart_reason(PON_RESTART_REASON_RECOVERY);
+		if (restart_reason)
+			__raw_writel(0x77665502, restart_reason);
+		scm_disable_sdi();
+		flush_cache_all();
+		return;
+	}
 #endif
 
 	if (qpnp_pon_check_hard_reset_stored()) {
@@ -555,16 +569,6 @@ static void do_msm_restart(enum reboot_mode reboot_mode, const char *cmd)
 	pr_notice("Going down for restart now\n");
 
 	msm_restart_prepare(cmd);
-
-#ifdef CONFIG_QCOM_DLOAD_MODE
-	/*
-	 * Trigger a watchdog bite here and if this fails,
-	 * device will take the usual restart path.
-	 */
-
-	if (WDOG_BITE_ON_PANIC && in_panic)
-		msm_trigger_wdog_bite();
-#endif
 
 	scm_disable_sdi();
 	halt_spmi_pmic_arbiter();
