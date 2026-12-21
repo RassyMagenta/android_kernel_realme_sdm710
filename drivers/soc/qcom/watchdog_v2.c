@@ -527,22 +527,8 @@ static int msm_watchdog_remove(struct platform_device *pdev)
 
 void msm_trigger_wdog_bite(void)
 {
-	if (!wdog_data)
-		return;
-	pr_info("Causing a watchdog bite!");
-	__raw_writel(1, wdog_data->base + WDT0_BITE_TIME);
-	/* Mke sure bite time is written before we reset */
-	mb();
-	__raw_writel(1, wdog_data->base + WDT0_RST);
-	/* Make sure we wait only after reset */
-	mb();
-	/* Delay to make sure bite occurs */
-	mdelay(10000);
-	pr_err("Wdog - STS: 0x%x, CTL: 0x%x, BARK TIME: 0x%x, BITE TIME: 0x%x",
-		__raw_readl(wdog_data->base + WDT0_STS),
-		__raw_readl(wdog_data->base + WDT0_EN),
-		__raw_readl(wdog_data->base + WDT0_BARK_TIME),
-		__raw_readl(wdog_data->base + WDT0_BITE_TIME));
+	/* no watchdog bite, the bootloader sends a bite to dump mode: panic, which reboots into recovery */
+	panic("watchdog bite requested, rebooting instead");
 }
 
 static irqreturn_t wdog_bark_handler(int irq, void *dev_id)
@@ -575,12 +561,8 @@ static irqreturn_t wdog_bark_handler(int irq, void *dev_id)
 	print_smp_call_cpu();
 	dump_wdog_cpu(wdog_dd->watchdog_task);
 #endif
-#ifdef OPLUS_BUG_STABILITY
-/*delete trigger wdog bite, panic will trigger wdog if in dload mode*/
+	/* a hang ends in a panic too, so it reboots into recovery like any other panic */
 	panic("Handle a watchdog bite! - Falling back to kernel panic!");
-#else
-	msm_trigger_wdog_bite();
-#endif
 	return IRQ_HANDLED;
 }
 
