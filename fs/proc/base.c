@@ -60,6 +60,7 @@
 #include <linux/fdtable.h>
 #include <linux/string.h>
 #include <linux/seq_file.h>
+#include <linux/lineage_hide.h>
 #include <linux/namei.h>
 #include <linux/mnt_namespace.h>
 #include <linux/mm.h>
@@ -1847,6 +1848,7 @@ static int do_proc_readlink(struct path *path, char __user *buffer, int buflen)
 	len = PTR_ERR(pathname);
 	if (IS_ERR(pathname))
 		goto out;
+	lineage_hide_scrub_rom_names(pathname);
 	len = tmp + PAGE_SIZE - 1 - pathname;
 
 	if (len > buflen)
