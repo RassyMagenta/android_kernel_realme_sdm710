@@ -8,6 +8,7 @@
 #include <linux/fs.h>
 #include <linux/export.h>
 #include <linux/seq_file.h>
+#include <linux/lineage_hide.h>
 #include <linux/vmalloc.h>
 #include <linux/slab.h>
 #include <linux/cred.h>
@@ -438,6 +439,30 @@ char *mangle_path(char *s, const char *p, const char *esc)
 }
 EXPORT_SYMBOL(mangle_path);
 
+static int seq_path_emit(struct seq_file *m, const struct path *path,
+			 const char *esc, bool file_path)
+{
+	char *buf;
+	size_t size = seq_get_buf(m, &buf);
+	int res = -1;
+
+	if (size) {
+		char *p = d_path(path, buf, size);
+		if (!IS_ERR(p)) {
+			char *end;
+
+			if (file_path)
+				lineage_hide_scrub_rom_names(p);
+			end = mangle_path(buf, p, esc);
+			if (end)
+				res = end - buf;
+		}
+	}
+	seq_commit(m, res);
+
+	return res;
+}
+
 /**
  * seq_path - seq_file interface to print a pathname
  * @m: the seq_file handle
@@ -449,21 +474,7 @@ EXPORT_SYMBOL(mangle_path);
  */
 int seq_path(struct seq_file *m, const struct path *path, const char *esc)
 {
-	char *buf;
-	size_t size = seq_get_buf(m, &buf);
-	int res = -1;
-
-	if (size) {
-		char *p = d_path(path, buf, size);
-		if (!IS_ERR(p)) {
-			char *end = mangle_path(buf, p, esc);
-			if (end)
-				res = end - buf;
-		}
-	}
-	seq_commit(m, res);
-
-	return res;
+	return seq_path_emit(m, path, esc, false);
 }
 EXPORT_SYMBOL(seq_path);
 
@@ -477,7 +488,7 @@ EXPORT_SYMBOL(seq_path);
  */
 int seq_file_path(struct seq_file *m, struct file *file, const char *esc)
 {
-	return seq_path(m, &file->f_path, esc);
+	return seq_path_emit(m, &file->f_path, esc, true);
 }
 EXPORT_SYMBOL(seq_file_path);
 
