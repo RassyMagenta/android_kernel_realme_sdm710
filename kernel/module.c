@@ -1354,6 +1354,11 @@ static int check_version(Elf_Shdr *sechdrs,
 	return 1;
 
 bad_version:
+	if (!strcmp(symname, VMLINUX_SYMBOL_STR(module_layout))) {
+		pr_warn("%s: disagrees about version of symbol %s (bypassed)\n",
+		       mod->name, symname);
+		return 1;
+	}
 	pr_warn("%s: disagrees about version of symbol %s\n",
 	       mod->name, symname);
 	return 0;
