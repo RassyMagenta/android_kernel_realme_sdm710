@@ -645,9 +645,20 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 
 #ifdef CONFIG_BOEFFLA_WL_BLOCKER
 // AP: Function to check if a wakelock is on the wakelock blocker list
+//
+// Note: Android's JobScheduler/AlarmManager register synthetic wakeup
+// sources named "*job*/<uid>/<package>/<service-class>", which routinely
+// exceed the old 50 char cap once a reasonably long package+class name is
+// involved. Those were silently dropped here (never blockable, regardless
+// of the user list), which looked like the blocker being "slow" rather
+// than simply never matching. Raised the cap and switched to strscpy()
+// with a correspondingly sized stack buffer so long names are copied
+// safely instead of being rejected outright.
+#define WL_BLOCKER_NAME_MAXLEN 220
+
 static bool check_for_block(struct wakeup_source *ws)
 {
-	char wakelock_name[52] = {0};
+	char wakelock_name[WL_BLOCKER_NAME_MAXLEN + 4] = {0};
 	int length;
 
 	// if debug mode on, print every wakelock requested
@@ -661,13 +672,13 @@ static bool check_for_block(struct wakeup_source *ws)
 	// only if ws structure is valid
 	if (ws)
 	{
-		// wake lock names handled have maximum length=50 and minimum=1
+		// wake lock names handled have maximum length=WL_BLOCKER_NAME_MAXLEN and minimum=1
 		length = strlen(ws->name);
-		if ((length > 50) || (length < 1))
+		if ((length > WL_BLOCKER_NAME_MAXLEN) || (length < 1))
 			return false;
 
 		// check if wakelock is in wake lock list to be blocked
-		sprintf(wakelock_name, "%s", ws->name);
+		strscpy(wakelock_name, ws->name, sizeof(wakelock_name));
 
 		if (!strstr(list_wl_search, wakelock_name))
 			return false;
