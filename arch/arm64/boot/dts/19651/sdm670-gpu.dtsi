@@ -67,8 +67,10 @@
 		qcom,gpu-quirk-limit-uche-gbif-rw;
 		qcom,gpu-quirk-secvid-set-once;
 
-		/* <HZ/12> */
-		qcom,idle-timeout = <80>;
+		/* value in ms (see kgsl_pwrctrl.c: msecs_to_jiffies()); raised from 80
+		 * to reduce GPU power-collapse/wake cycles during burst
+		 * rendering (less frequent DCVS re-scale -> less micro-stutter) */
+		qcom,idle-timeout = <128>;
 		qcom,no-nap;
 
 		qcom,highest-bank-bit = <14>;
@@ -215,13 +217,13 @@
 			qcom,gpu-mempool@2 {
 				reg = <2>;
 				qcom,mempool-page-size = <65536>;
-				qcom,mempool-reserved = <256>;
+				qcom,mempool-reserved = <512>;	/* x2 (32MB) */
 			};
 			/* 1M Page Pool configuration */
 			qcom,gpu-mempool@3 {
 				reg = <3>;
 				qcom,mempool-page-size = <1048576>;
-				qcom,mempool-reserved = <32>;
+				qcom,mempool-reserved = <64>;	/* x2 (64MB) */
 			};
 		};
 
