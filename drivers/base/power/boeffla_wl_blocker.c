@@ -86,8 +86,8 @@ static ssize_t wakelock_blocker_store(struct device * dev, struct device_attribu
 {
 	int len = strcspn(buf, "\n");
 
-	// check if string is too long to be stored
-	if (len > LENGTH_LIST_WL)
+	// check if string is too long to be stored 
+	if (len >= LENGTH_LIST_WL)
 		return -EINVAL;
 
 	// store user configured wakelock list and rebuild search string
@@ -114,8 +114,8 @@ static ssize_t wakelock_blocker_default_store(struct device * dev, struct device
 {
 	int len = strcspn(buf, "\n");
 
-	// check if string is too long to be stored
-	if (len > LENGTH_LIST_WL_DEFAULT)
+	// check if string is too long to be stored 
+	if (len >= LENGTH_LIST_WL_DEFAULT)
 		return -EINVAL;
 
 	// store default, predefined wakelock list and rebuild search string
@@ -220,7 +220,11 @@ static struct miscdevice boeffla_wl_blocker_control_device = {
 static int boeffla_wl_blocker_init(void)
 {
 	// register boeffla wakelock blocker control device
-	misc_register(&boeffla_wl_blocker_control_device);
+	if (misc_register(&boeffla_wl_blocker_control_device) < 0) {
+		printk("Boeffla WL blocker: failed to register misc device.\n");
+		return 0;
+	}
+
 	if (sysfs_create_group(&boeffla_wl_blocker_control_device.this_device->kobj,
 				&boeffla_wl_blocker_control_group) < 0) {
 		printk("Boeffla WL blocker: failed to create sys fs object.\n");
