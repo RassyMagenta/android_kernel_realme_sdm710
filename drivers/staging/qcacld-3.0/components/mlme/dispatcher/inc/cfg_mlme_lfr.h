@@ -1408,9 +1408,12 @@
  * gNeighborLookupThreshold - Set neighbor lookup rssi threshold
  * @Min: 10
  * @Max: 120
- * @Default: 78
+ * @Default: 85
  *
  * This is used to control the RSSI threshold for neighbor lookup.
+ *
+ * Raised from the upstream default of 78 so the driver waits for a
+ * weaker signal before it starts roam-scanning away from the current AP.
  *
  * Related: None
  *
@@ -1424,7 +1427,7 @@
 	"gNeighborLookupThreshold", \
 	10, \
 	120, \
-	78, \
+	85, \
 	CFG_VALUE_OR_DEFAULT, \
 	"Neighbor lookup rssi threshold")
 
@@ -1624,7 +1627,10 @@
  * gRoamBmissFirstBcnt - Beacon miss count to trigger 1st bmiss event
  * @Min: 5
  * @Max: 100
- * @Default: 10
+ * @Default: 40
+ *
+ * Raised from the upstream default of 10 so a genuinely weak/flaky link
+ * survives a much longer stretch of missed beacons before anything reacts.
  *
  * This ini used to control how many beacon miss will trigger first bmiss
  * event. First bmiss event will result in roaming scan.
@@ -1639,7 +1645,7 @@
 	"gRoamBmissFirstBcnt", \
 	5, \
 	100, \
-	10, \
+	40, \
 	CFG_VALUE_OR_DEFAULT, \
 	"First beacon miss count")
 
@@ -1648,7 +1654,10 @@
  * gRoamBmissFinalBcnt - Beacon miss count to trigger final bmiss event
  * @Min: 5
  * @Max: 100
- * @Default: 20
+ * @Default: 80
+ *
+ * Raised from the upstream default of 20 to match gRoamBmissFirstBcnt's
+ * increase, so the final give-up threshold stays proportionally far out.
  *
  * This ini used to control how many beacon miss will trigger final bmiss
  * event. Final bmiss event will make roaming take place or cause the
@@ -1664,7 +1673,7 @@
 	"gRoamBmissFinalBcnt", \
 	5, \
 	100, \
-	20, \
+	80, \
 	CFG_VALUE_OR_DEFAULT, \
 	"Final beacon miss count")
 
