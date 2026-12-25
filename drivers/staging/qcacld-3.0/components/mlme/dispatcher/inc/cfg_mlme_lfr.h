@@ -1624,7 +1624,10 @@
  * gRoamBmissFirstBcnt - Beacon miss count to trigger 1st bmiss event
  * @Min: 5
  * @Max: 100
- * @Default: 10
+ * @Default: 40
+ *
+ * Raised from the upstream default of 10 so a genuinely weak/flaky link
+ * survives a much longer stretch of missed beacons before anything reacts.
  *
  * This ini used to control how many beacon miss will trigger first bmiss
  * event. First bmiss event will result in roaming scan.
@@ -1639,7 +1642,7 @@
 	"gRoamBmissFirstBcnt", \
 	5, \
 	100, \
-	10, \
+	40, \
 	CFG_VALUE_OR_DEFAULT, \
 	"First beacon miss count")
 
