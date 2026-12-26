@@ -659,14 +659,29 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 static bool check_for_block(struct wakeup_source *ws)
 {
 	char wakelock_name[WL_BLOCKER_NAME_MAXLEN + 4] = {0};
+	char search_copy[LENGTH_LIST_WL_SEARCH];
 	int length;
+	bool active;
+	bool match;
 
 	// if debug mode on, print every wakelock requested
 	if (wl_blocker_debug)
 		printk("Boeffla WL blocker: %s requested\n", ws->name);
 
+	// Snapshot the flag and search string under wl_blocker_lock so we
+	// never see them mid-update from a concurrent sysfs store on another
+	// CPU (build_search_string() in boeffla_wl_blocker.c updates both
+	// together under the same lock). ws->lock is already held with irqs
+	// off here, so a plain spin_lock/unlock (no further irq save) is
+	// enough - we're not re-enabling anything.
+	spin_lock(&wl_blocker_lock);
+	active = wl_blocker_active;
+	if (active)
+		strscpy(search_copy, list_wl_search, sizeof(search_copy));
+	spin_unlock(&wl_blocker_lock);
+
 	// if there is no list of wakelocks to be blocked, exit without futher checking
-	if (!wl_blocker_active)
+	if (!active)
 		return false;
 
 	// only if ws structure is valid
@@ -680,7 +695,8 @@ static bool check_for_block(struct wakeup_source *ws)
 		// check if wakelock is in wake lock list to be blocked
 		strscpy(wakelock_name, ws->name, sizeof(wakelock_name));
 
-		if (!strstr(list_wl_search, wakelock_name))
+		match = strstr(search_copy, wakelock_name) != NULL;
+		if (!match)
 			return false;
 
 		// wake lock is in list, print it if debug mode on

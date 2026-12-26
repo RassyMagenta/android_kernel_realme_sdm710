@@ -35,6 +35,7 @@
 #include <linux/device.h>
 #include <linux/miscdevice.h>
 #include <linux/printk.h>
+#include <linux/spinlock.h>
 #include "boeffla_wl_blocker.h"
 
 
@@ -49,6 +50,10 @@ extern char list_wl_search[LENGTH_LIST_WL_SEARCH];
 extern bool wl_blocker_active;
 extern bool wl_blocker_debug;
 
+// protects list_wl_search / wl_blocker_active against concurrent
+// sysfs-store updates vs. the atomic-context reader in wakeup.c
+DEFINE_SPINLOCK(wl_blocker_lock);
+
 
 /*****************************************/
 // internal functions
@@ -56,6 +61,14 @@ extern bool wl_blocker_debug;
 
 static void build_search_string(const char *list1, const char *list2)
 {
+	unsigned long flags;
+
+	// list_wl_search + wl_blocker_active are read from atomic context
+	// (check_for_block() in wakeup.c, under ws->lock with irqs off), so
+	// update both together under this lock to avoid the reader ever
+	// observing a half-written search string.
+	spin_lock_irqsave(&wl_blocker_lock, flags);
+
 	// store wakelock list and search string (with semicolons added at start and end)
 	sprintf(list_wl_search, ";%s;%s;", list1, list2);
 
@@ -64,6 +77,8 @@ static void build_search_string(const char *list1, const char *list2)
 		wl_blocker_active = true;
 	else
 		wl_blocker_active = false;
+
+	spin_unlock_irqrestore(&wl_blocker_lock, flags);
 }
 
 
