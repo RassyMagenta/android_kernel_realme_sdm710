@@ -13,6 +13,10 @@
 static u32 cached_su_sid __read_mostly = 0;
 static u32 cached_zygote_sid __read_mostly = 0;
 static u32 cached_init_sid __read_mostly = 0;
+#ifdef CONFIG_KSU_SUSFS
+u32 susfs_ksu_sid = 0;
+u32 susfs_priv_app_sid = 0;
+#endif
 static u32 cached_adbd_sid __read_mostly = 0;
 u32 ksu_file_sid __read_mostly = 0;
 
@@ -165,6 +169,19 @@ void cache_sid(void)
 	} else {
 		pr_info("Cached ksu_file SID: %u\n", ksu_file_sid);
 	}
+
+#ifdef CONFIG_KSU_SUSFS
+#define KERNEL_PRIV_APP_DOMAIN "u:r:priv_app:s0:c512,c768"
+	err = security_secctx_to_secid(KERNEL_PRIV_APP_DOMAIN, strlen(KERNEL_PRIV_APP_DOMAIN), &susfs_priv_app_sid);
+	if (err) {
+		pr_warn("Failed to cache susfs_priv_app SID: %d\n", err);
+		susfs_priv_app_sid = 0;
+	} else {
+		pr_info("Cached susfs_priv_app SID: %u\n", susfs_priv_app_sid);
+	}
+
+	susfs_ksu_sid = cached_su_sid;
+#endif
 }
 
 /*
@@ -210,6 +227,13 @@ bool is_ksu_domain(void)
 {
 	return is_task_ksu_domain(current_cred());
 }
+
+#ifdef CONFIG_KSU_SUSFS
+bool susfs_is_current_ksu_domain(void)
+{
+	return is_ksu_domain();
+}
+#endif
 
 bool is_zygote(const struct cred *cred)
 {
