@@ -20,6 +20,10 @@
 
 #include "kernel_includes.h"
 
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs.h>
+#endif
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) && defined(MODULE)
 #define SAMSUNG_EL2_WORKAROUND
 #define LSM_USES_BRANCH_LINK
@@ -312,6 +316,11 @@ static int __init kernelsu_init(void)
 #endif
 
 	ksu_lsm_hook_init();
+
+#ifdef CONFIG_KSU_SUSFS
+	susfs_init();
+#endif
+
 	return 0;
 }
 
