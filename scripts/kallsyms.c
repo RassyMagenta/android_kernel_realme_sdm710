@@ -64,6 +64,38 @@ static int all_symbols = 0;
 static int absolute_percpu = 0;
 static char symbol_prefix_char = '\0';
 static int base_relative = 0;
+static int ksu_susfs_symbol_hide = 0;
+
+/*
+ * KernelSU / susfs symbols removed from the kallsyms table at build time so
+ * they never show up in /proc/kallsyms. Matched by exact name (not prefix).
+ *
+ * Intentionally left EMPTY here. With KSU_SUSFS_AUTO_HIDE=1,
+ * scripts/ksu_susfs_autofix_hidden.sh repopulates this array from the
+ * actual build's symbol table every time, before it's ever compiled in
+ * anger - see link-vmlinux.sh (see the companion autofix patch). Do not
+ * hand-edit this list; if you build without KSU_SUSFS_AUTO_HIDE=1, nothing
+ * gets hidden (this array is empty), so set that env var for any build
+ * where hiding should actually happen.
+ */
+static const char * const ksu_susfs_hidden_symbols[] = {
+	NULL
+};
+
+
+static int is_ksu_susfs_hidden_symbol(const char *name)
+{
+	const char * const *p;
+
+	if (!ksu_susfs_symbol_hide)
+		return 0;
+
+	for (p = ksu_susfs_hidden_symbols; *p; p++)
+		if (!strcmp(name, *p))
+			return 1;
+
+	return 0;
+}
 
 int token_profit[0x10000];
 
@@ -77,7 +109,7 @@ static void usage(void)
 	fprintf(stderr, "Usage: kallsyms [--all-symbols] "
 			"[--symbol-prefix=<prefix char>] "
 			"[--page-offset=<CONFIG_PAGE_OFFSET>] "
-			"[--base-relative] < in.map > out.S\n");
+			"[--base-relative] [--ksu-susfs-symbol-hide] < in.map > out.S\n");
 	exit(1);
 }
 
@@ -163,6 +195,9 @@ static int read_symbol(FILE *in, struct sym_entry *s)
 		return -1;
 	/* exclude s390 kasan local symbols */
 	else if (!strncmp(sym, ".LASANPC", 8))
+		return -1;
+	/* KernelSU / susfs symbols, removed at kallsyms generation time */
+	else if (is_ksu_susfs_hidden_symbol(sym))
 		return -1;
 
 	/* include the type field in the symbol name, so that it gets
@@ -759,6 +794,8 @@ int main(int argc, char **argv)
 		for (i = 1; i < argc; i++) {
 			if(strcmp(argv[i], "--all-symbols") == 0)
 				all_symbols = 1;
+			else if (strcmp(argv[i], "--ksu-susfs-symbol-hide") == 0)
+				ksu_susfs_symbol_hide = 1;
 			else if (strcmp(argv[i], "--absolute-percpu") == 0)
 				absolute_percpu = 1;
 			else if (strncmp(argv[i], "--symbol-prefix=", 16) == 0) {
