@@ -305,6 +305,7 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 	size = i_size_read(file_inode(fp));
 	if (size <= 0 || size > (4 * 1024 * 1024)) {
 		filp_close(fp, NULL);
+		SUSFS_LOGE("packages.list has invalid size: %zu\n", size);
 		return -EFBIG;
 	}
 
@@ -318,6 +319,7 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 	ret = kernel_read(fp, buf, size, &pos);
 	filp_close(fp, NULL);
 	if (ret != (int)size) {
+		SUSFS_LOGE("short read on packages.list: got %d, expected %zu\n", ret, size);
 		vfree(buf);
 		return -EIO;
 	}
@@ -353,6 +355,7 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 
 		if (!strcmp(pkg_name, app_name)) {
 			if (kstrtoul(uid_str, 10, &val)) {
+				SUSFS_LOGE("failed to parse uid '%s' for app '%s'\n", uid_str, app_name);
 				vfree(buf);
 				return -EINVAL;
 			}
@@ -362,8 +365,12 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 			vfree(buf);
 
 			if (*uid < SUSFS_UID_FILTER_MIN_UID ||
-				*uid > SUSFS_UID_FILTER_MAX_UID)
+				*uid > SUSFS_UID_FILTER_MAX_UID) {
+				SUSFS_LOGE("resolved uid '%u' for app '%s' is out of range [%d, %d]\n",
+							*uid, app_name, SUSFS_UID_FILTER_MIN_UID,
+							SUSFS_UID_FILTER_MAX_UID);
 				return -EINVAL;
+			}
 
 			return 0;
 		}
@@ -372,6 +379,7 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 	}
 
 	vfree(buf);
+	SUSFS_LOGE("app '%s' not found in packages.list\n", app_name);
 	return -ENOENT;
 }
 
