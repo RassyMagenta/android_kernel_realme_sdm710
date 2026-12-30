@@ -316,7 +316,18 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 	}
 	buf[size] = '\0';
 
-	ret = kernel_read(fp, buf, size, &pos);
+	/*
+	 * This kernel's kernel_read() still has the pre-4.14 signature
+	 * (file, offset, addr, count), not (file, buf, count, pos) - see
+	 * fs/exec.c. Calling it with the new-style argument order silently
+	 * reinterprets pointers as integers and vice versa; rw_verify_area()
+	 * then rejects the resulting (garbage) count with -EINVAL before any
+	 * actual read happens, so the mistake never crashes, it just always
+	 * fails. fs/incfs/format.c hit the same issue and works around it
+	 * with its own new_kernel_read() wrapper; here it's simpler to just
+	 * call kernel_read() with the order it actually has.
+	 */
+	ret = kernel_read(fp, pos, buf, size);
 	filp_close(fp, NULL);
 	if (ret != (int)size) {
 		SUSFS_LOGE("short read on packages.list: got %d, expected %zu\n", ret, size);
