@@ -1,3 +1,8 @@
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/workqueue.h>
+extern struct work_struct susfs_extra_works;
+#endif
+
 static bool ksu_kernel_umount_enabled __read_mostly = true;
 
 static int kernel_umount_feature_get(u64 *value)
@@ -104,6 +109,12 @@ static inline int ksu_handle_umount(struct cred *new, const struct cred *old)
 		pr_info("handle umount ignore non zygote child: %d\n", current->pid);
 		return 0;
 	}
+#ifdef CONFIG_KSU_SUSFS
+	// susfs marks the process even when there is nothing to umount
+	if (!ksu_kernel_umount_enabled || !ksu_module_mounted)
+		goto susfs_mark;
+#endif
+
 	// umount the target mnt
 	pr_info("handle umount for uid: %d, pid: %d\n", new_uid, current->pid);
 
@@ -121,6 +132,17 @@ static inline int ksu_handle_umount(struct cred *new, const struct cred *old)
 	up_read(&mount_list_lock);
 
 	revert_creds(saved);
+
+#ifdef CONFIG_KSU_SUSFS
+susfs_mark:
+	// must stay after the umount loop: once marked, __lookup_mnt() skips
+	// sus mounts and try_umount() would no longer find them
+	susfs_set_current_proc_umounted();
+#ifdef CONFIG_SUSFS_DEBUG
+	pr_info("susfs_debug: marked umounted, uid: %d, pid: %d\n", new_uid, current->pid);
+#endif
+	schedule_work(&susfs_extra_works);
+#endif
 
 	return 0;
 }

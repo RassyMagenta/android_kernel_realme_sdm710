@@ -13,6 +13,11 @@ void on_post_fs_data(void)
 
 	ksu_load_allow_list();
 
+#ifdef CONFIG_KSU_SUSFS
+	// stops tagging ksu mounts as sus once /data/media/0/Android is opened
+	susfs_start_sdcard_monitor_fn();
+#endif
+
 	// Sanity check for safe mode only needs early-boot input samples.
 	ksu_stop_input_hook_runtime();
 
