@@ -447,6 +447,9 @@ void track_throne(bool prune_only)
 	// so a reinstalled allow-listed app's new uid gets picked up.
 	susfs_parse_sus_path_app_strings();
 #endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+	susfs_parse_priority_app_strings();
+#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 #ifndef CONFIG_KSU_THRONE_TRACKER_ALWAYS_THREADED
 	static void *label = &&first_run;
 	goto *label;
