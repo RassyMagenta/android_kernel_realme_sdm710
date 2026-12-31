@@ -24,6 +24,9 @@
 #include <linux/posix-timers.h>
 #include <linux/security.h>
 #include <linux/dcookies.h>
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+#include <linux/susfs.h>
+#endif
 #include <linux/suspend.h>
 #include <linux/tty.h>
 #include <linux/signal.h>
@@ -182,10 +185,6 @@ static int set_one_prio(struct task_struct *p, int niceval, int error)
 out:
 	return error;
 }
-
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-extern bool susfs_hide_priority_uid(kuid_t kuid);
-#endif
 
 SYSCALL_DEFINE3(setpriority, int, which, int, who, int, niceval)
 {

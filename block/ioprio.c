@@ -28,6 +28,9 @@
 #include <linux/syscalls.h>
 #include <linux/security.h>
 #include <linux/pid_namespace.h>
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+#include <linux/susfs.h>
+#endif
 
 int set_task_ioprio(struct task_struct *task, int ioprio)
 {
@@ -57,10 +60,6 @@ int set_task_ioprio(struct task_struct *task, int ioprio)
 	return err;
 }
 EXPORT_SYMBOL_GPL(set_task_ioprio);
-
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-extern bool susfs_hide_priority_uid(kuid_t kuid);
-#endif
 
 SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 {
