@@ -411,6 +411,13 @@ if [ -n "${CONFIG_KALLSYMS}" ]; then
 
 	# step 1
 	vmlinux_link .tmp_vmlinux1
+
+	if [ -n "${CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS}" ]; then
+		info KSU_SUSFS_AUTOFIX .tmp_vmlinux1
+		"${srctree}/scripts/ksu_susfs_autofix_hidden.sh" .tmp_vmlinux1 \
+			"${srctree}/scripts/kallsyms.c" scripts/kallsyms
+	fi
+
 	kallsyms .tmp_vmlinux1 .tmp_kallsyms1.o ${btf_vmlinux_bin_o}
 
 	# step 2
@@ -469,6 +476,15 @@ if [ -n "${CONFIG_KALLSYMS}" ]; then
 		echo >&2 Inconsistent kallsyms data
 		echo >&2 Try "make KALLSYMS_EXTRA_PASS=1" as a workaround
 		exit 1
+	fi
+fi
+
+if [ -n "${CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS}" ]; then
+	info KSU_SUSFS_VERIFY vmlinux
+	if ! "${srctree}/scripts/ksu_susfs_verify_hidden.sh" vmlinux \
+			"${srctree}/scripts/kallsyms.c"; then
+		echo >&2 "warning: ksu/susfs symbols leaked into kallsyms - see above"
+		echo >&2 "warning: build continues, but check scripts/kallsyms.c"
 	fi
 fi
 
