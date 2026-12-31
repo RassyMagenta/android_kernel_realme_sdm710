@@ -177,6 +177,16 @@ config KSU_SUSFS_ENABLE_LOG
 	help
 	  - Allow logging susfs log to kernel, uncheck to disable all susfs log.
 
+config SUSFS_DEBUG
+	bool "Enable verbose susfs debug tracing"
+	depends on KSU_SUSFS
+	default n
+	help
+	  - Adds unconditional entry-point trace logging (SUSFS_LOGD) to every
+	    susfs command handler in fs/susfs.c, independent of the runtime
+	    enable_log toggle. For development/debugging only: noisy, keep
+	    disabled on release builds.
+
 config KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
 	bool "Enable to hide ksu and susfs symbols from /proc/kallsyms"
 	depends on KSU_SUSFS
