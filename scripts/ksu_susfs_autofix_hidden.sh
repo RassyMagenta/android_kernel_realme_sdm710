@@ -24,7 +24,8 @@
 # Usage: scripts/ksu_susfs_autofix_hidden.sh <vmlinux> <kallsyms.c> <kallsyms-bin>
 # Exit status: always 0 (never fails the build). Prints what it did to stderr.
 
-[ "${KSU_SUSFS_AUTO_HIDE:-0}" = "1" ] || exit 0
+[ "${KSU_SUSFS_AUTO_HIDE:-1}" = "1" ] || exit 0
+echo "Enabled for test" >&2
 
 VMLINUX="${1:?usage: $0 <vmlinux> <kallsyms.c> <kallsyms-bin>}"
 KALLSYMS_SRC="${2:?usage: $0 <vmlinux> <kallsyms.c> <kallsyms-bin>}"
