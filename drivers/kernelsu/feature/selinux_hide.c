@@ -31,6 +31,19 @@
 // enabled by default
 static bool ksu_selinux_hide_enabled __read_mostly = true;
 static bool ksu_selinux_hide_dmesg __read_mostly = false;
+
+/*
+ * Non-static accessor so other translation units (security/selinux/*)
+ * can gate susfs's sus_type/avd_allowed selinux-hide port on the same
+ * runtime toggle this file already exposes via KSU_FEATURE_SELINUX_HIDE,
+ * without making ksu_selinux_hide_enabled itself non-static or pulling
+ * in this file's static-heavy selinux_hide.h.
+ */
+bool ksu_selinux_hide_is_enabled(void)
+{
+	return ksu_selinux_hide_enabled;
+}
+
 static __always_inline bool should_hide_selinux(void)
 {
 	if (unlikely(!ksu_selinux_hide_enabled))
