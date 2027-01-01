@@ -3293,7 +3293,8 @@ extern int susfs_security_context_to_sid(struct selinux_state *state,
 extern int susfs_security_context_to_sid_force(struct selinux_state *state,
 				  const char *scontext, u32 scontext_len,
 				  u32 *sid);
-extern bool ksu_selinux_hide_is_enabled(void);
+#include <linux/jump_label.h>
+extern struct static_key_false susfs_is_sus_type_selinux_hide_enabled;
 
 /* BACKPORT of upstream simonpunk/susfs4ksu: identical to
  * selinux_inode_setxattr()/selinux_inode_post_setxattr(), except the
@@ -3432,7 +3433,7 @@ static void susfs_selinux_inode_post_setxattr(struct dentry *dentry, const char 
 static int handle_selinux_inode_setxattr(struct dentry *dentry, const char *name,
 				  const void *value, size_t size, int flags)
 {
-	if ((likely(current_uid().val >= 10000 && ksu_selinux_hide_is_enabled())))
+	if ((likely(current_uid().val >= 10000 && static_branch_likely(&susfs_is_sus_type_selinux_hide_enabled))))
 		return susfs_selinux_inode_setxattr(dentry, name, value, size, flags);
 	return selinux_inode_setxattr(dentry, name, value, size, flags);
 }
@@ -3441,7 +3442,7 @@ static void handle_selinux_inode_post_setxattr(struct dentry *dentry, const char
 					const void *value, size_t size,
 					int flags)
 {
-	if ((likely(current_uid().val >= 10000 && ksu_selinux_hide_is_enabled())))
+	if ((likely(current_uid().val >= 10000 && static_branch_likely(&susfs_is_sus_type_selinux_hide_enabled))))
 		return susfs_selinux_inode_post_setxattr(dentry, name, value, size, flags);
 	return selinux_inode_post_setxattr(dentry, name, value, size, flags);
 }
@@ -6384,7 +6385,7 @@ abort_change:
 
 static int handle_selinux_setprocattr(const char *name, void *value, size_t size)
 {
-	if ((likely(current_uid().val >= 10000 && ksu_selinux_hide_is_enabled())))
+	if ((likely(current_uid().val >= 10000 && static_branch_likely(&susfs_is_sus_type_selinux_hide_enabled))))
 		return susfs_selinux_setprocattr(name, value, size);
 	return selinux_setprocattr(name, value, size);
 }

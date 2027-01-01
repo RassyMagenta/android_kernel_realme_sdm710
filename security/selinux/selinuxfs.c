@@ -641,7 +641,8 @@ out:
 extern int susfs_security_context_to_sid(struct selinux_state *state,
 			    const char *scontext, u32 scontext_len, u32 *sid,
 			    gfp_t gfp);
-extern bool ksu_selinux_hide_is_enabled(void);
+#include <linux/jump_label.h>
+extern struct static_key_false susfs_is_sus_type_selinux_hide_enabled;
 
 /* BACKPORT of upstream simonpunk/susfs4ksu: identical to
  * sel_write_context(), except the context string is resolved through
@@ -686,7 +687,7 @@ out:
 
 static ssize_t handle_sel_write_context(struct file *file, char *buf, size_t size)
 {
-	if ((likely(current_uid().val >= 10000 && ksu_selinux_hide_is_enabled())))
+	if ((likely(current_uid().val >= 10000 && static_branch_likely(&susfs_is_sus_type_selinux_hide_enabled))))
 		return susfs_sel_write_context(file, buf, size);
 	return sel_write_context(file, buf, size);
 }
@@ -1007,7 +1008,7 @@ out:
 
 static ssize_t handle_sel_write_access(struct file *file, char *buf, size_t size)
 {
-	if ((likely(current_uid().val >= 10000 && ksu_selinux_hide_is_enabled())))
+	if ((likely(current_uid().val >= 10000 && static_branch_likely(&susfs_is_sus_type_selinux_hide_enabled))))
 		return susfs_sel_write_access(file, buf, size);
 	return sel_write_access(file, buf, size);
 }

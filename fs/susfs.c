@@ -1768,6 +1768,55 @@ out_copy_to_user:
 	SUSFS_DONE(info.err);
 }
 
+/*
+ * susfs sus_type / avd_allowed selinux hide.
+ *
+ * Deliberately independent from ksu's own drivers/kernelsu/feature/
+ * selinux_hide.c (KSU_FEATURE_SELINUX_HIDE / ksu_selinux_hide_enabled):
+ * that toggle used to double as the gate for this susfs code too, which
+ * meant the two could never be tested in isolation. They are now two
+ * separate runtime toggles, mutually exclusive: enabling one while the
+ * other is already on is refused with -EBUSY, so only one selinux-hide
+ * implementation is ever live at a time.
+ */
+extern bool ksu_selinux_hide_is_enabled(void);
+DEFINE_STATIC_KEY_FALSE(susfs_is_sus_type_selinux_hide_enabled);
+
+void susfs_set_sus_type_selinux_hide(void __user **user_info) {
+	struct st_susfs_sus_type_selinux_hide info = {0};
+
+	if (copy_from_user(&info, (struct st_susfs_sus_type_selinux_hide __user*)*user_info, sizeof(info))) {
+		info.err = -EFAULT;
+		SUSFS_FAIL(info.err, "copy_from_user failed");
+		goto out_copy_to_user;
+	}
+
+	SUSFS_LOGD("input: enabled=%d\n",
+		   info.enabled);
+
+	if (info.enabled) {
+		if (ksu_selinux_hide_is_enabled()) {
+			info.err = -EBUSY;
+			SUSFS_FAIL(info.err, "ksu's own selinux_hide is active, disable it first");
+			goto out_copy_to_user;
+		}
+		static_branch_enable(&susfs_is_sus_type_selinux_hide_enabled);
+		SUSFS_LOGI("enabling susfs_sus_type_selinux_hide\n");
+	} else {
+		static_branch_disable(&susfs_is_sus_type_selinux_hide_enabled);
+		SUSFS_LOGI("disabling susfs_sus_type_selinux_hide\n");
+	}
+
+	info.err = 0;
+out_copy_to_user:
+	if (copy_to_user(&((struct st_susfs_sus_type_selinux_hide __user*)*user_info)->err, &info.err, sizeof(info.err))) {
+		info.err = -EFAULT;
+		SUSFS_FAIL(info.err, "copy_to_user failed");
+	}
+	SUSFS_LOGI("CMD_SUSFS_ENABLE_SUS_TYPE_SELINUX_HIDE -> ret: %d\n", info.err);
+	SUSFS_DONE(info.err);
+}
+
 /* get susfs enabled features */
 static int copy_config_to_buf(const char *config_string, char *buf_ptr, size_t *copied_size, size_t bufsize) {
 	size_t tmp_size = strlen(config_string);

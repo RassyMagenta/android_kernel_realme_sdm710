@@ -44,6 +44,13 @@ bool ksu_selinux_hide_is_enabled(void)
 	return ksu_selinux_hide_enabled;
 }
 
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/jump_label.h>
+/* see fs/susfs.c's susfs_set_sus_type_selinux_hide() for the other half
+ * of this mutual-exclusion guard. */
+extern struct static_key_false susfs_is_sus_type_selinux_hide_enabled;
+#endif
+
 static __always_inline bool should_hide_selinux(void)
 {
 	if (unlikely(!ksu_selinux_hide_enabled))
@@ -395,6 +402,19 @@ static int selinux_hide_feature_set(u64 value)
 
 	if (enable == ksu_selinux_hide_enabled)
 		return 0;
+
+#ifdef CONFIG_KSU_SUSFS
+	/*
+	 * Mutually exclusive with susfs's own sus_type/avd_allowed
+	 * selinux-hide (CMD_SUSFS_ENABLE_SUS_TYPE_SELINUX_HIDE): only one
+	 * selinux-hide implementation may be live at a time, so the two
+	 * can be tested in isolation.
+	 */
+	if (enable && static_branch_unlikely(&susfs_is_sus_type_selinux_hide_enabled)) {
+		pr_info("selinux_hide: refusing to enable, susfs's own selinux_hide is active\n");
+		return -EBUSY;
+	}
+#endif
 
 	pr_info("selinux_hide: set to %d\n", enable);
 

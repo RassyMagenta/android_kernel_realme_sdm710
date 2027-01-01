@@ -165,6 +165,12 @@ struct st_susfs_avc_log_spoofing {
 	int                                     err;
 };
 
+/* sus_type / avd_allowed selinux hide (independent of ksu's own selinux_hide) */
+struct st_susfs_sus_type_selinux_hide {
+	bool                                    enabled;
+	int                                     err;
+};
+
 /* get enabled features */
 struct st_susfs_enabled_features {
 	char                                    enabled_features[SUSFS_ENABLED_FEATURES_SIZE];
@@ -241,6 +247,7 @@ void susfs_add_sus_map(void __user **user_info);
 #endif
 
 void susfs_set_avc_log_spoofing(void __user **user_info);
+void susfs_set_sus_type_selinux_hide(void __user **user_info);
 
 void susfs_get_enabled_features(void __user **user_info);
 void susfs_show_variant(void __user **user_info);
