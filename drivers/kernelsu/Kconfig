@@ -56,6 +56,38 @@ config KSU_LSM_SECURITY_HOOKS
 	  Disabling this is mostly useful for non-ARM64 with kernel > 6.8.
 	  Make sure to implement manual hooks on security/security.c.
 
+choice
+	prompt "selinux-hide implementation"
+	depends on KSU
+	default KSU_SELINUX
+	help
+	  KernelSU's own trampoline-patched selinux-hide (drivers/kernelsu/
+	  feature/selinux_hide.c) and susfs's own sus_type/avd_allowed
+	  selinux-hide (security/selinux/{hooks,selinuxfs,ss/services}.c,
+	  wired from fs/susfs.c) both intercept the same setxattr/
+	  setprocattr/avc_has_perm call sites, one by patching the generic
+	  LSM dispatcher's branch instructions, the other by redirecting
+	  the inner selinux_hooks[]/write_op[] tables. Building both in is
+	  wasteful and makes the two impossible to test in isolation, so
+	  exactly one is selected at build time.
+
+config KSU_SELINUX
+	bool "KernelSU's own (trampoline-patched inline hooks)"
+	help
+	  Build drivers/kernelsu/feature/selinux_hide.c. This is KernelSU's
+	  original selinux-hide, independent of SUSFS.
+
+config SUSFS_SELINUX
+	bool "susfs's own (sus_type / avd_allowed selinux hide)"
+	depends on KSU_SUSFS
+	help
+	  Build susfs's sus_type/avd_allowed selinux-hide instead: the
+	  backport of upstream simonpunk/susfs4ksu's
+	  susfs_add_sus_type()/susfs_add_sus_avd_allowed_by_type(), wired
+	  into security/selinux/{hooks,selinuxfs,ss/services}.c.
+
+endchoice
+
 config KSU_FEATURE_ADBROOT
 	bool "KernelSU ADB Root feature"
 	depends on KSU

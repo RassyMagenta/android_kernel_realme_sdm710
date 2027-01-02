@@ -167,9 +167,11 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
 		case CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING:
 			susfs_set_avc_log_spoofing(arg);
 			break;
+#ifdef CONFIG_SUSFS_SELINUX
 		case CMD_SUSFS_ENABLE_SUS_TYPE_SELINUX_HIDE:
 			susfs_set_sus_type_selinux_hide(arg);
 			break;
+#endif // #ifdef CONFIG_SUSFS_SELINUX
 		case CMD_SUSFS_SHOW_ENABLED_FEATURES:
 			susfs_get_enabled_features(arg);
 			break;

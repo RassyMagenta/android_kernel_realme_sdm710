@@ -3,6 +3,7 @@
 
 #include <linux/bits.h>
 #include <linux/bitops.h>
+#include <linux/bitmap.h>
 #include <linux/string.h>
 
 /********/
@@ -37,16 +38,6 @@
 #define CMD_SUSFS_SET_PRIORITY_UID_FILTER 0x60030
 #define CMD_SUSFS_ENABLE_SUS_TYPE_SELINUX_HIDE 0x60040
 
-#define SUSFS_APP_STR_BUF_SIZE 65536
-
-/* shared uid-filter range/bitmap macros (sus_path_uid_filter, priority_uid_filter)
- * Only the uids within the app uid range (10000 - 19999) are supported.
- */
-#define SUSFS_UID_FILTER_MIN_UID 10000
-#define SUSFS_UID_FILTER_MAX_UID 19999
-#define SUSFS_UID_FILTER_UID_NUM (SUSFS_UID_FILTER_MAX_UID - SUSFS_UID_FILTER_MIN_UID + 1)
-#define SUSFS_UID_FILTER_BITMAP_LEN BITS_TO_LONGS(SUSFS_UID_FILTER_UID_NUM)
-
 #define SUSFS_MAX_LEN_PATHNAME 256 // 256 should address many paths already unless you are doing some strange experimental stuff, then set your own desired length
 #define SUSFS_FAKE_CMDLINE_OR_BOOTCONFIG_SIZE 8192 // 8192 is enough I guess
 #define SUSFS_ENABLED_FEATURES_SIZE 8192 // 8192 is enough I guess
@@ -58,10 +49,17 @@
 
 #define DEFAULT_KSU_MNT_ID 2000000000 /* used for mounts created or single cloned by ksu process */
 #define DEFAULT_KSU_MNT_GROUP_ID 200000 /* used by mount->mnt_group_id */
+#define DEFAULT_KSU_MNT_MINOR_DEV (1 << 12) /* should be way enough, here minor(dev) begins with 4097 */
 
 #ifndef FUSE_SUPER_MAGIC
 #define FUSE_SUPER_MAGIC 0x65735546
 #endif
+
+#define SUSFS_APP_STR_BUF_SIZE 65535
+#define SUSFS_UID_FILTER_MIN_UID 10000
+#define SUSFS_UID_FILTER_MAX_UID 19999
+#define SUSFS_UID_FILTER_UID_NUM (SUSFS_UID_FILTER_MAX_UID - SUSFS_UID_FILTER_MIN_UID + 1)
+#define SUSFS_UID_FILTER_BITMAP_LEN BITS_TO_LONGS(SUSFS_UID_FILTER_UID_NUM)
 
 /*
  * mnt->mnt.mnt_flags => An 'int' primitive storing flag 'VFSMOUNT_MNT_FLAGS_'
@@ -172,14 +170,4 @@ static inline void susfs_clear_current_proc_no_su(void) {
 		inode && inode->i_mapping && \
 		unlikely(test_bit(AS_FLAGS_OPEN_REDIRECT, &inode->i_mapping->flags)) && \
 		susfs_is_current_proc_umounted_app()
-
-struct st_susfs_sus_path_uid_filter {
-	char app_strings[SUSFS_APP_STR_BUF_SIZE];
-	int err;
-};
-
-struct st_susfs_priority_uid_filter {
-	char app_strings[SUSFS_APP_STR_BUF_SIZE];
-	int err;
-};
 #endif // #ifndef KSU_SUSFS_DEF_H

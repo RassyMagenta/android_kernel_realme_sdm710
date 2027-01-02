@@ -76,7 +76,9 @@
 #include "infra/event_queue.h"
 #include "feature/adb_root.h"
 #include "feature/kernel_umount.h"
+#ifdef CONFIG_KSU_SELINUX
 #include "feature/selinux_hide.h"
+#endif
 #include "feature/shell_su_adb_only.h"
 #include "feature/sucompat.h"
 #include "feature/sulog.h"
@@ -161,10 +163,12 @@
 
 #include "feature/adb_root.c"
 #include "feature/kernel_umount.c"
+#ifdef CONFIG_KSU_SELINUX
 #if defined(CONFIG_ARM64) && defined(CONFIG_KALLSYMS)
 #include "feature/selinux_hide_arm64.c"
 #endif
 #include "feature/selinux_hide.c"
+#endif
 #include "feature/shell_su_adb_only.c"
 #include "feature/sucompat.c"
 #include "feature/sulog.c"
@@ -292,7 +296,9 @@ static int __init kernelsu_init(void)
 #ifdef CONFIG_KSU_FEATURE_ADBROOT
 	ksu_adb_root_init();
 #endif
+#ifdef CONFIG_KSU_SELINUX
 	ksu_selinux_hide_init();
+#endif
 	ksu_shell_su_adb_only_init();
 
 	ksu_supercalls_init();

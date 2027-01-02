@@ -1619,7 +1619,7 @@ int security_context_to_sid_force(struct selinux_state *state,
 					    sid, SECSID_NULL, GFP_KERNEL, 1);
 }
 
-#ifdef CONFIG_KSU_SUSFS
+#ifdef CONFIG_SUSFS_SELINUX
 extern bool susfs_is_sus_type_rcu(u32 sid);
 
 /*
@@ -1866,7 +1866,7 @@ allow:
 	avd->allowed = 0xffffffff;
 	goto out;
 }
-#endif // #ifdef CONFIG_KSU_SUSFS
+#endif // #ifdef CONFIG_SUSFS_SELINUX
 
 static int compute_sid_handle_invalid_context(
 	struct selinux_state *state,
