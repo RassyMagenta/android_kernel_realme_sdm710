@@ -59,7 +59,7 @@ config KSU_LSM_SECURITY_HOOKS
 choice
 	prompt "selinux-hide implementation"
 	depends on KSU
-	default KSU_SELINUX
+	default SUSFS_SELINUX
 	help
 	  KernelSU's own trampoline-patched selinux-hide (drivers/kernelsu/
 	  feature/selinux_hide.c) and susfs's own sus_type/avd_allowed
