@@ -51,6 +51,7 @@
 #if defined(OPLUS_FEATURE_HANS_FREEZE) && defined(CONFIG_OPLUS_FEATURE_HANS)
 #include <linux/hans.h>
 #endif /*OPLUS_FEATURE_HANS_FREEZE*/
+#include <linux/susfs.h>
 
 #include "audit.h"	/* audit_signal_info() */
 
@@ -803,6 +804,14 @@ static int check_kill_permission(int sig, struct siginfo *info,
 
 	if (!si_fromuser(info))
 		return 0;
+
+	/*
+	 * kill(pid, 0) is a common "does this uid/pid exist" oracle: make
+	 * a filtered target look entirely absent (-ESRCH), not merely
+	 * forbidden (-EPERM), which would itself prove it exists.
+	 */
+	if (susfs_hide_priority_uid(task_uid(t)))
+		return -ESRCH;
 
 	error = audit_signal_info(sig, t); /* Let audit system see the signal */
 	if (error)

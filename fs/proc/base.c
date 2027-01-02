@@ -95,6 +95,7 @@
 #if defined(CONFIG_KSU_SUSFS_SUS_MAP) || defined(CONFIG_KSU_SUSFS_OPEN_REDIRECT)
 #include <linux/susfs_def.h>
 #endif
+#include <linux/susfs.h>
 #include <trace/events/oom.h>
 #include "internal.h"
 #include "fd.h"
@@ -759,6 +760,16 @@ static int proc_pid_permission(struct inode *inode, int mask)
 	task = get_proc_task(inode);
 	if (!task)
 		return -ESRCH;
+	if (susfs_hide_priority_uid(task_uid(task))) {
+		put_task_struct(task);
+		/*
+		 * Always -ENOENT here, regardless of this mount's hide_pid
+		 * setting: getdents(), stat() and open() must stay
+		 * consistent with each other (see the comment below), or
+		 * -EPERM alone would prove the target uid exists.
+		 */
+		return -ENOENT;
+	}
 	has_perms = has_pid_permissions(pid, task, 1);
 	put_task_struct(task);
 
@@ -3604,6 +3615,8 @@ int proc_pid_readdir(struct file *file, struct dir_context *ctx)
 
 		cond_resched();
 		if (!has_pid_permissions(ns, iter.task, 2))
+			continue;
+		if (susfs_hide_priority_uid(task_uid(iter.task)))
 			continue;
 
 		len = snprintf(name, sizeof(name), "%d", iter.tgid);

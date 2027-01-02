@@ -8,6 +8,7 @@
 #include <linux/path.h>
 #include <linux/susfs_def.h>
 #include <linux/statfs.h>
+#include <linux/uidgid.h>
 
 #define SUSFS_VERSION "v2.4.0"
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5,0,0)
@@ -261,6 +262,20 @@ void susfs_add_sus_map(void __user **user_info);
 #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 void susfs_set_priority_uid_filter(void __user **user_info);
 void susfs_parse_priority_app_strings(void);
+/*
+ * Returns true if 'kuid' must be hidden from the calling process (an app
+ * with uid >= 10000, not granted root, asking about a different uid that
+ * is in the priority_uid_filter bitmap). Called from every kernel path
+ * that can otherwise be used as a "does this uid/pid exist" oracle:
+ * getpriority()/ioprio_get() (kernel/sys.c, block/ioprio.c), kill()
+ * (kernel/signal.c), ptrace() attach (kernel/ptrace.c),
+ * sched_getscheduler()/sched_getparam()/sched_getaffinity()
+ * (kernel/sched/core.c), and /proc/<pid> readdir/stat/open
+ * (fs/proc/base.c).
+ */
+bool susfs_hide_priority_uid(kuid_t kuid);
+#else
+static inline bool susfs_hide_priority_uid(kuid_t kuid) { return false; }
 #endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 
 void susfs_set_avc_log_spoofing(void __user **user_info);

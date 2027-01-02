@@ -17,6 +17,7 @@
 #include <linux/ptrace.h>
 #include <linux/security.h>
 #include <linux/signal.h>
+#include <linux/susfs.h>
 #include <linux/uio.h>
 #include <linux/audit.h>
 #include <linux/pid_namespace.h>
@@ -413,6 +414,15 @@ static int ptrace_attach(struct task_struct *task, long request,
 		goto out;
 	if (same_thread_group(task, current))
 		goto out;
+
+	/*
+	 * Make a filtered target look entirely absent (-ESRCH) rather than
+	 * merely forbidden (-EPERM), which would itself prove it exists.
+	 */
+	if (susfs_hide_priority_uid(task_uid(task))) {
+		retval = -ESRCH;
+		goto out;
+	}
 
 	/*
 	 * Protect exec's credential calculations against our interference;

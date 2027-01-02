@@ -94,6 +94,7 @@
 #include "../workqueue_internal.h"
 #include "../smpboot.h"
 #include "../time/tick-internal.h"
+#include <linux/susfs.h>
 
 #define CREATE_TRACE_POINTS
 #include <trace/events/sched.h>
@@ -4860,11 +4861,14 @@ SYSCALL_DEFINE1(sched_getscheduler, pid_t, pid)
 	rcu_read_lock();
 	p = find_process_by_pid(pid);
 	if (p) {
+		if (susfs_hide_priority_uid(task_uid(p)))
+			goto out_unlock;
 		retval = security_task_getscheduler(p);
 		if (!retval)
 			retval = p->policy
 				| (p->sched_reset_on_fork ? SCHED_RESET_ON_FORK : 0);
 	}
+out_unlock:
 	rcu_read_unlock();
 	return retval;
 }
@@ -4890,6 +4894,8 @@ SYSCALL_DEFINE2(sched_getparam, pid_t, pid, struct sched_param __user *, param)
 	p = find_process_by_pid(pid);
 	retval = -ESRCH;
 	if (!p)
+		goto out_unlock;
+	if (susfs_hide_priority_uid(task_uid(p)))
 		goto out_unlock;
 
 	retval = security_task_getscheduler(p);
@@ -5144,6 +5150,8 @@ long sched_getaffinity(pid_t pid, struct cpumask *mask)
 	retval = -ESRCH;
 	p = find_process_by_pid(pid);
 	if (!p)
+		goto out_unlock;
+	if (susfs_hide_priority_uid(task_uid(p)))
 		goto out_unlock;
 
 	retval = security_task_getscheduler(p);
